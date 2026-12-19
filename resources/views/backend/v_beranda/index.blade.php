@@ -1,0 +1,7 @@
+@extends('backend.layout')
+@section('title','Beranda')
+@section('content')
+<div class="page-head"><div><h1 class="page-title">Beranda</h1><span class="muted">Selamat datang, {{ auth()->user()->nama }}.</span></div><span class="muted">{{ now()->format('d/m/Y') }}</span></div>
+<div class="row mb-4">@foreach([['User',$users,'backend.user.index'],['Kategori',$kategori,'backend.kategori.index'],['Produk',$produk,'backend.produk.index'],['Total stok',$stok,'backend.produk.index']] as [$label,$value,$route])<div class="col-6 col-xl-3 mb-3"><a href="{{ route($route) }}" class="stat d-block text-dark"><span class="muted">{{ $label }}</span><strong>{{ number_format($value,0,',','.') }}</strong></a></div>@endforeach</div>
+<div class="panel"><div class="d-flex justify-content-between align-items-center mb-3"><h5 class="mb-0">Produk terbaru</h5><a href="{{ route('backend.produk.index') }}">Lihat semua →</a></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Produk</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Status</th></tr></thead><tbody>@forelse($latest as $row)<tr><td><img class="thumb mr-2" src="{{ asset($row->foto) }}" alt=""> {{ $row->nama_produk }}</td><td>{{ $row->kategori->nama_kategori }}</td><td>Rp {{ number_format($row->harga,0,',','.') }}</td><td>{{ $row->stok }}</td><td><span class="badge {{ $row->status?'badge-success':'badge-secondary' }}">{{ $row->status?'Aktif':'Nonaktif' }}</span></td></tr>@empty<tr><td colspan="5">Belum ada produk.</td></tr>@endforelse</tbody></table></div></div>
+@endsection
