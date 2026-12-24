@@ -1,76 +1,121 @@
 # TokoOnline — Web Programming II
 
-Aplikasi studi kasus UBSI berdasarkan materi 0407-P01 s.d. 0407-P16. Fokus: Laravel 12, MVC, Authentication, CRUD master data, join tabel, upload foto dan laporan. Katalog publik ditambahkan sebagai pelengkap. Produk contoh bertema gadget dan aksesori.
+Aplikasi marketplace berbasis **Laravel 12** (studi kasus UBSI Web Programming II, 0407-P01 s.d. 0407-P16) yang mencakup katalog publik, autentikasi multi-role (User/Customer & Admin/Petugas), sistem pembayaran (simulasi), serta dashboard admin lengkap untuk pengelolaan produk, stok, riwayat transaksi, dan log aktivitas.
 
-## Menjalankan di MacBook (Docker Desktop)
+## Fitur Utama
 
-Ekstrak ZIP, buka folder TokoOnline di VS Code, pastikan Docker Desktop aktif. Jalankan di terminal:
+### 1. Katalog Publik (Frontend)
+- Pencarian produk berdasarkan nama & filter kategori.
+- Halaman detail produk dengan galeri foto, stok, dan berat.
+- Tombol **Login** di header (otomatis berubah menjadi nama pengguna + tombol **Keluar**, serta pintasan **Halaman Petugas** khusus untuk admin/petugas).
 
-```sh
+### 2. Autentikasi & Register
+- **Register Customer** (`/backend/register` atau `/register`): form pendaftaran berisi **Nama**, **Gmail**, **Password** (min. 8 karakter), **No. Telp** (10–13 digit), dan **Alamat**. Akun baru otomatis ber-role `2` (Customer).
+- **Login Terpadu** (`/backend/login` atau `/login`): otomatis mengarahkan berdasarkan role:
+  - **User / Customer (`role = 2`)** → katalog publik (`/`), atau kembali ke halaman pembayaran produk yang sebelumnya diklik.
+  - **Petugas / Admin (`role = 0 / 1`)** → **Dashboard Admin** (`/backend/beranda`).
+- **Logout**: `POST /logout` (customer → `/`) dan `POST /backend/logout` (petugas → `/backend/login`).
+
+### 3. Sistem Pembayaran / Checkout (Simulasi)
+- Wajib login menggunakan **akun User (`role = 2`)**. Jika belum login, pengguna otomatis diarahkan ke halaman login dengan notifikasi *"Silakan login ke akun user terlebih dahulu untuk melakukan pembayaran."*
+- Di halaman `/produk/{produk}/bayar` tersedia:
+  - Pengaturan **jumlah beli** (maksimal sesuai stok).
+  - **Alamat pengiriman** (otomatis terisi dari akun user yang login).
+  - **Proteksi kerusakan** opsional (`+ Rp 15.000`).
+  - **Opsi pengiriman**: **Instant** (`1–3 jam`, Rp 35.000), **Same Day** (`Tiba hari ini`, Rp 20.000), dan **Reguler** (`2–4 hari kerja`, Rp 10.000).
+  - **Metode pembayaran**: **Transfer ATM / Virtual Account** (BCA, BNI, BRI, Mandiri) dan **QRIS** (simulasi).
+- Halaman instruksi pembayaran `/pembayaran/{kode}` dilengkapi tombol **Konfirmasi Sudah Bayar (Simulasi)**. Saat dikonfirmasi, status berubah menjadi `sudah_dibayar`, waktu bayar (`paid_at`) dicatat, dan transaksi otomatis masuk ke **Riwayat Transaksi** di dashboard admin.
+- Stok produk otomatis berkurang di dalam `DB::transaction()` dengan `lockForUpdate()`.
+
+### 4. Dashboard Admin (`/backend/beranda`)
+- **6 Kartu KPI**: Total Pendapatan, Transaksi (sudah dibayar & menunggu), Total Stok Produk, Stok Menipis/Habis (`≤ 5` unit), Total User (customer & petugas), dan Kategori.
+- **Peringatan Stok Menipis / Habis** dengan form **Restock Cepat** langsung dari dashboard.
+- **Distribusi Stok per Kategori** dengan indikator progress bar.
+- **Produk & Stok** (`/backend/produk`): CRUD produk, upload foto utama & galeri foto tambahan, indikator status stok (`Habis`, `Menipis`, `Aman`), serta **Update Stok Cepat** (`+`, `−`, `=`). Produk yang sudah memiliki pesanan tidak dapat dihapus agar riwayat transaksi tetap utuh.
+- **Kategori** (`/backend/kategori`): CRUD data master kategori (diproteksi jika masih dipakai produk).
+- **User & Customer** (`/backend/user`): CRUD akun user (termasuk kolom alamat), foto avatar, status, dan role.
+- **Riwayat Transaksi** (`/backend/transaksi`): filter **Sudah Dibayar**, **Menunggu**, dan **Semua**, beserta ringkasan pendapatan.
+- **Log Aktivitas** (`/backend/log-aktivitas`): mencatat otomatis aktivitas **Auth** (Register, Login, Logout), **Produk**, **Stok**, **Kategori**, **User**, dan **Transaksi**, lengkap dengan waktu, pengguna, deskripsi, IP, dan filter per modul.
+- **Laporan User & Produk** (`/backend/laporan/formuser`, `/backend/laporan/formproduk`): filter tanggal dan tampilan siap cetak/PDF.
+
+---
+
+## Akun Demo
+
+| Role | Nilai `role` | Nama | Email | Password | Akses |
+| --- | --- | --- | --- | --- | --- |
+| Super Admin | `1` | Administrator | `admin@gmail.com` | `P@55word` | Dashboard Admin penuh |
+| Admin | `0` | Staff Toko | `staff@gmail.com` | `P@55word` | Dashboard Admin |
+| Customer | `2` | *(daftar sendiri)* | *(via Register)* | *(min. 8 karakter)* | Katalog & Pembayaran |
+
+> **Catatan keamanan password:** Jangan mengubah kolom `password` langsung sebagai teks biasa di phpMyAdmin karena Laravel memakai hash **Bcrypt**. Gunakan form ubah user di Dashboard Admin atau `php artisan tinker`.
+
+---
+
+## Struktur Tabel Database (`db_tokoonline`)
+
+| Tabel | Fungsi |
+| --- | --- |
+| `user` | Akun pengguna (`nama`, `email`, `role`, `status`, `password`, `hp`, `alamat`, `foto`) |
+| `kategori` | Master kategori produk |
+| `produk` | Data produk, harga, stok, berat, status, foto utama |
+| `foto_produk` | Galeri foto tambahan produk |
+| `pesanan` | Data transaksi/checkout (`kode_pesanan`, alamat, `proteksi_kerusakan`, `opsi_pengiriman`, `metode_pembayaran`, `bank`, `total`, `status`, `paid_at`) |
+| `log_aktivitas` | Rekam jejak aktivitas (`user_id`, `modul`, `aksi`, `deskripsi`, `ip_address`) |
+| `migrations`, `password_reset_tokens`, `failed_jobs`, `personal_access_tokens` | Tabel bawaan Laravel |
+
+---
+
+## Cara Menjalankan
+
+### Opsi A: XAMPP / Laragon / PHP Lokal
+Persyaratan: PHP `8.2+`, Composer `2`, MySQL/MariaDB, ekstensi `pdo_mysql`, `mbstring`, `gd`, `xml`, `dom`, `zip`, `curl`, `openssl`.
+
+1. Install dependency & siapkan `.env`:
+   ```bash
+   composer install
+   Copy-Item .env.example .env
+   php artisan key:generate
+   ```
+2. Sesuaikan koneksi database di `.env` (default XAMPP):
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=db_tokoonline
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+3. Siapkan database (pilih salah satu):
+   - **Via Artisan** (buat database kosong `db_tokoonline` dulu di phpMyAdmin):
+     ```bash
+     php artisan migrate --seed
+     ```
+   - **Via SQL Dump**: import file `database/db_tokoonline.sql` di phpMyAdmin (sudah mencakup `CREATE DATABASE IF NOT EXISTS db_tokoonline` dan seluruh tabel terbaru).
+4. Jalankan server:
+   ```bash
+   php artisan serve
+   ```
+5. Buka di browser:
+   - Katalog publik: `http://localhost:8000`
+   - Login / Register: `http://localhost:8000/backend/login` & `http://localhost:8000/backend/register`
+   - Dashboard Admin (setelah login admin): `http://localhost:8000/backend/beranda`
+
+### Opsi B: Docker Desktop
+```bash
 docker compose up -d --build
 docker compose logs -f app
 ```
+- Hentikan container dengan `docker compose down` (jangan gunakan `-v` kecuali ingin menghapus volume data).
 
-- Katalog: http://localhost:8000
-- Login admin: http://localhost:8000/backend/login
-- Database MySQL: db_tokoonline
-- Jika port 8000 digunakan aplikasi lain, ubah port compose.yaml menjadi 8001:8000 dan APP_URL menjadi http://localhost:8001.
-- Setelah edit kode, jalankan ulang docker compose up -d --build.
-- Berhenti: docker compose down. Volume menyimpan data dan foto.
-- Jangan menggunakan docker compose down -v kecuali ingin menghapus seluruh data.
-
-## Akun demo
-
-| Role | Email | Password |
-|---|---|---|
-| Super Admin | admin@gmail.com | P@55word |
-| Admin | staff@gmail.com | P@55word |
-
-Role 0 = Admin, 1 = Super Admin, 2 = Customer (sesuai blueprint). Status 0 = tidak aktif, 1 = aktif. Customer tidak memiliki akses panel admin. Kredensial hanya untuk simulasi lokal.
-
-## Alternatif: Laragon/XAMPP atau PHP lokal
-
-Persyaratan: PHP 8.2 atau lebih baru, Composer 2, ekstensi PDO MySQL, mbstring, GD (JPEG dan WebP), XML, DOM, ZIP, cURL, OpenSSL. Buat database MySQL kosong db_tokoonline melalui phpMyAdmin.
-
-```sh
-composer install
-Copy-Item .env.example .env
-php artisan key:generate
-```
-
-Sesuaikan DB_HOST, DB_PORT, DB_USERNAME dan DB_PASSWORD di .env. Default sesuai materi: 127.0.0.1, 3306, root, password kosong. Perintah `laravel -v` hanya tersedia jika Laravel Installer global dipasang; proyek ini dijalankan dengan `php artisan`.
-
-```sh
-php artisan migrate --seed
-php artisan serve
-```
-
-Tidak membutuhkan npm atau Vite; aset UI disimpan lokal.
+---
 
 ## Pengujian
-
-```sh
-docker compose exec app php artisan test
-# atau, pada PHP lokal
+```bash
 php artisan test
 ```
-
-PHPUnit memakai SQLite in-memory sehingga tidak menghapus database MySQL. Ekstensi pdo_sqlite harus tersedia.
-
-## Modul
-
-- Authentication: login, validasi, status akun, role, logout dan middleware.
-- Beranda: ringkasan user, kategori, produk dan stok.
-- User: tambah, ubah, hapus, foto, status, peran, validasi, avatar.
-- Kategori: CRUD data master, proteksi penghapusan ketika masih digunakan.
-- Produk: relasi kategori/user, harga, berat, stok, status, CKEditor, foto utama, preview, thumbnail, foto tambahan dan CRUD.
-- Laporan user dan produk: filter tanggal pembuatan, tampilan cetak, simpan PDF melalui fitur print browser.
-- Katalog: pencarian, filter kategori, detail, galeri foto. Hanya produk aktif ditampilkan.
+PHPUnit menggunakan SQLite in-memory sehingga tidak mengubah database MySQL lokal.
 
 ## Catatan
-
-Slide materi merujuk modul lengkap dan Matrix Admin Bootstrap 4, tetapi tidak menyertakan source template/modul halaman yang direferensikan. Layout panel admin dibuat sendiri menggunakan Bootstrap 4 mengikuti struktur navigasi dan fungsi contoh. Tidak termasuk pembayaran, keranjang, transaksi atau pengiriman karena materi fokus pada CRUD, authentication, data master dan laporan.
-
-Laravel 12 dan CKEditor versi demo digunakan untuk kesesuaian praktikum; proyek ini untuk penggunaan akademik lokal, bukan siap produksi. Sebelum publikasi diperlukan upgrade dependency, hapus kredensial demo, audit keamanan, APP_DEBUG=false, HTTPS, backup serta konfigurasi document root public.
-
-Lihat docs/ untuk peta materi, desain basis data, pengujian, alur demo dan sumber aset.
+- Pembayaran **ATM Virtual Account** dan **QRIS** bersifat **simulasi akademik** (tidak terhubung ke payment gateway nyata).
+- Sebelum digunakan di lingkungan produksi, ganti kredensial demo, set `APP_DEBUG=false`, gunakan HTTPS, serta lakukan backup dan audit keamanan.

@@ -79,6 +79,23 @@ INSERT INTO `kategori` (`id`, `nama_kategori`, `created_at`, `updated_at`) VALUE
 -- --------------------------------------------------------
 
 --
+-- Struktur dari tabel `log_aktivitas`
+--
+
+CREATE TABLE `log_aktivitas` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `modul` varchar(40) NOT NULL,
+  `aksi` varchar(60) NOT NULL,
+  `deskripsi` text NOT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Struktur dari tabel `migrations`
 --
 
@@ -99,7 +116,11 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (4, '2019_12_14_000001_create_personal_access_tokens_table', 1),
 (5, '2024_01_01_000001_create_kategori_table', 1),
 (6, '2024_01_01_000002_create_produk_table', 1),
-(7, '2024_01_01_000003_create_foto_produk_table', 1);
+(7, '2024_01_01_000003_create_foto_produk_table', 1),
+(8, '2026_12_19_000001_add_alamat_to_user_table', 2),
+(9, '2026_12_19_000002_create_pesanan_table', 3),
+(10, '2026_12_19_000003_add_paid_at_to_pesanan_table', 4),
+(11, '2026_12_19_000004_create_log_aktivitas_table', 5);
 
 -- --------------------------------------------------------
 
@@ -128,6 +149,36 @@ CREATE TABLE `personal_access_tokens` (
   `abilities` text DEFAULT NULL,
   `last_used_at` timestamp NULL DEFAULT NULL,
   `expires_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `pesanan`
+--
+
+CREATE TABLE `pesanan` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `kode_pesanan` varchar(255) NOT NULL,
+  `user_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `produk_id` bigint(20) UNSIGNED NOT NULL,
+  `nama_penerima` varchar(255) NOT NULL,
+  `no_telp` varchar(13) NOT NULL,
+  `alamat` text NOT NULL,
+  `qty` int(10) UNSIGNED NOT NULL,
+  `harga_satuan` double NOT NULL,
+  `subtotal` double NOT NULL,
+  `proteksi_kerusakan` tinyint(1) NOT NULL DEFAULT 0,
+  `biaya_proteksi` double NOT NULL DEFAULT 0,
+  `opsi_pengiriman` enum('instant','sameday','reguler') NOT NULL,
+  `biaya_pengiriman` double NOT NULL,
+  `metode_pembayaran` enum('atm','qris') NOT NULL,
+  `bank` varchar(20) DEFAULT NULL,
+  `total` double NOT NULL,
+  `status` varchar(30) NOT NULL DEFAULT 'menunggu_pembayaran',
+  `paid_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -179,6 +230,7 @@ CREATE TABLE `user` (
   `status` tinyint(1) NOT NULL DEFAULT 1,
   `password` varchar(255) NOT NULL,
   `hp` varchar(13) NOT NULL,
+  `alamat` text DEFAULT NULL,
   `foto` varchar(255) DEFAULT NULL,
   `remember_token` varchar(100) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -189,9 +241,9 @@ CREATE TABLE `user` (
 -- Dumping data untuk tabel `user`
 --
 
-INSERT INTO `user` (`id`, `nama`, `email`, `role`, `status`, `password`, `hp`, `foto`, `remember_token`, `created_at`, `updated_at`) VALUES
-(1, 'Administrator', 'admin@gmail.com', '1', 1, '$2y$12$I8nzcyZi3ifhCtN4ICWCS.aS7KUZB66x3pq04unl.80k0RoXrzAEm', '081234567890', NULL, NULL, '2026-12-19 06:00:51', '2026-12-19 06:00:51'),
-(2, 'Staff Toko', 'staff@gmail.com', '0', 1, '$2y$12$zMa22TaATrFfJooyI4OYTOJROffDGX2Awf5N2LxdaVZwwG5694DCW', '081234567891', NULL, NULL, '2026-12-19 06:00:51', '2026-12-19 06:00:51');
+INSERT INTO `user` (`id`, `nama`, `email`, `role`, `status`, `password`, `hp`, `alamat`, `foto`, `remember_token`, `created_at`, `updated_at`) VALUES
+(1, 'Administrator', 'admin@gmail.com', '1', 1, '$2y$12$I8nzcyZi3ifhCtN4ICWCS.aS7KUZB66x3pq04unl.80k0RoXrzAEm', '081234567890', NULL, NULL, NULL, '2026-12-19 06:00:51', '2026-12-19 06:00:51'),
+(2, 'Staff Toko', 'staff@gmail.com', '0', 1, '$2y$12$zMa22TaATrFfJooyI4OYTOJROffDGX2Awf5N2LxdaVZwwG5694DCW', '081234567891', NULL, NULL, NULL, '2026-12-19 06:00:51', '2026-12-19 06:00:51');
 
 --
 -- Indexes for dumped tables
@@ -219,6 +271,13 @@ ALTER TABLE `kategori`
   ADD UNIQUE KEY `kategori_nama_kategori_unique` (`nama_kategori`);
 
 --
+-- Indeks untuk tabel `log_aktivitas`
+--
+ALTER TABLE `log_aktivitas`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `log_aktivitas_user_id_foreign` (`user_id`);
+
+--
 -- Indeks untuk tabel `migrations`
 --
 ALTER TABLE `migrations`
@@ -237,6 +296,15 @@ ALTER TABLE `personal_access_tokens`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `personal_access_tokens_token_unique` (`token`),
   ADD KEY `personal_access_tokens_tokenable_type_tokenable_id_index` (`tokenable_type`,`tokenable_id`);
+
+--
+-- Indeks untuk tabel `pesanan`
+--
+ALTER TABLE `pesanan`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `pesanan_kode_pesanan_unique` (`kode_pesanan`),
+  ADD KEY `pesanan_user_id_foreign` (`user_id`),
+  ADD KEY `pesanan_produk_id_foreign` (`produk_id`);
 
 --
 -- Indeks untuk tabel `produk`
@@ -276,10 +344,22 @@ ALTER TABLE `kategori`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
+-- AUTO_INCREMENT untuk tabel `log_aktivitas`
+--
+ALTER TABLE `log_aktivitas`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT untuk tabel `migrations`
 --
 ALTER TABLE `migrations`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+
+--
+-- AUTO_INCREMENT untuk tabel `pesanan`
+--
+ALTER TABLE `pesanan`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT untuk tabel `personal_access_tokens`
@@ -308,6 +388,19 @@ ALTER TABLE `user`
 --
 ALTER TABLE `foto_produk`
   ADD CONSTRAINT `foto_produk_produk_id_foreign` FOREIGN KEY (`produk_id`) REFERENCES `produk` (`id`) ON DELETE CASCADE;
+
+--
+-- Ketidakleluasaan untuk tabel `log_aktivitas`
+--
+ALTER TABLE `log_aktivitas`
+  ADD CONSTRAINT `log_aktivitas_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE SET NULL;
+
+--
+-- Ketidakleluasaan untuk tabel `pesanan`
+--
+ALTER TABLE `pesanan`
+  ADD CONSTRAINT `pesanan_produk_id_foreign` FOREIGN KEY (`produk_id`) REFERENCES `produk` (`id`),
+  ADD CONSTRAINT `pesanan_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE SET NULL;
 
 --
 -- Ketidakleluasaan untuk tabel `produk`

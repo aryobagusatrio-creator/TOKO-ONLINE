@@ -1,6 +1,142 @@
 @extends('frontend.layout')
+@section('title', 'TokoOnline · Katalog Pilihan')
 @section('content')
-<section class="hero"><div class="hero-content"><h1>Perlengkapan digital untuk keseharian.</h1><p class="my-3">Temukan gadget, audio, dan aksesori untuk bekerja, belajar, serta menikmati waktu luang.</p><a href="#produk" class="btn btn-light mt-2">Jelajahi produk →</a></div><img class="hero-image" src="{{ asset('images/headphone.jpg') }}" alt="Headphone"></section>
-<section id="produk"><div class="d-flex align-items-end justify-content-between mb-3"><h2 class="catalog-title mb-0">Katalog produk</h2><span class="muted">{{ $rows->total() }} produk</span></div><form class="filterbar" action="{{ route('katalog') }}" method="GET"><div class="form-row align-items-center"><div class="col-md-7 mb-2 mb-md-0"><input class="form-control" name="q" placeholder="Cari produk..." value="{{ request('q') }}" aria-label="Cari produk"></div><div class="col-md-3 mb-2 mb-md-0"><select class="form-control" name="kategori" aria-label="Kategori"><option value="">Semua kategori</option>@foreach($kategori as $k)<option value="{{ $k->id }}" @selected((string)request('kategori')===(string)$k->id)>{{ $k->nama_kategori }}</option>@endforeach</select></div><div class="col-md-2"><button class="btn btn-info btn-block" style="min-height:42px">Cari</button></div></div></form>
-<div class="row">@forelse($rows as $row)<div class="col-6 col-lg-4 mb-4"><a class="product-card" href="{{ route('katalog.show',$row) }}"><img src="{{ asset($row->foto) }}" alt="{{ $row->nama_produk }}"><div class="product-info"><span class="muted" style="font-size:12px">{{ $row->kategori->nama_kategori }}</span><h3 style="font-size:17px;font-weight:650;margin:5px 0">{{ $row->nama_produk }}</h3><div class="price">Rp {{ number_format($row->harga,0,',','.') }}</div><span class="badge {{ $row->stok?'badge-success':'badge-secondary' }} mt-2">{{ $row->stok?'Tersedia':'Stok habis' }}</span></div></a></div>@empty<div class="col"><div class="panel text-center">Tidak ada produk ditemukan. <a href="{{ route('katalog') }}">Lihat semua produk</a></div></div>@endforelse</div>{{ $rows->links() }}</section>
+@unless($isFiltering)
+    {{-- A. HERO SECTION --}}
+    <section class="hero-modern">
+        <div class="hero-modern-content">
+            <h1>Perlengkapan pilihan untuk kebutuhan harian Anda.</h1>
+            <p>Temukan produk audio, keyboard, dan aksesori dengan detail bahan yang jelas, ulasan pembeli terverifikasi, serta pelacakan pengiriman yang transparan.</p>
+            <div class="d-flex flex-wrap" style="gap:12px">
+                <a href="{{ route('katalog.produk') }}" class="btn btn-primary">Lihat Katalog Produk</a>
+                <a href="#kategori" class="btn btn-outline-primary">Telusuri Kategori</a>
+            </div>
+        </div>
+        <div class="hero-modern-visual">
+            <img src="{{ asset($heroProduk?->foto ?? 'images/headphone.jpg') }}" alt="{{ $heroProduk?->nama_produk ?? 'Produk Unggulan TokoOnline' }}" width="600" height="450" fetchpriority="high">
+        </div>
+    </section>
+
+    {{-- B. KATEGORI PRODUK --}}
+    <section id="kategori" class="mb-5">
+        <div class="section-head">
+            <div>
+                <h2 class="catalog-title">Kategori Produk</h2>
+                <p class="section-sub">Jelajahi produk pilihan berdasarkan kategori favorit Anda.</p>
+            </div>
+            <a href="{{ route('katalog.produk') }}" class="small font-weight-bold">Lihat semua</a>
+        </div>
+        <div class="cat-grid">
+            @foreach($kategori as $kat)
+                <a href="{{ route('katalog.produk', ['kategori' => $kat->id]) }}" class="cat-card">
+                    <span class="cat-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                    </span>
+                    <strong style="font-size:14px">{{ $kat->nama_kategori }}</strong>
+                    <small class="muted">{{ $kat->produk_count }} produk</small>
+                </a>
+            @endforeach
+        </div>
+    </section>
+
+    {{-- C. PRODUK UNGGULAN --}}
+    @if($unggulan->isNotEmpty())
+        <section class="mb-5">
+            <div class="section-head">
+                <div>
+                    <h2 class="catalog-title">Produk Unggulan</h2>
+                    <p class="section-sub">Pilihan dengan stok siap kirim dan kualitas terjaga.</p>
+                </div>
+                <a href="{{ route('katalog.produk', ['sort' => 'rating']) }}" class="small font-weight-bold">Lihat semua</a>
+            </div>
+            <div class="row">
+                @foreach($unggulan as $row)
+                    <div class="col-6 col-md-4 col-lg-3 mb-4">
+                        @include('frontend.partials.product_card', ['row' => $row, 'wishlistIds' => $wishlistIds])
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    {{-- F. BANNER INFORMASI PENGIRIMAN --}}
+    <section class="promo-banner">
+        <div>
+            <span class="overline-tag d-block mb-2">Pengiriman Terlacak</span>
+            <h3 class="mb-2">Pantau perjalanan paket dalam 10 tahapan pengiriman</h3>
+            <p class="mb-0">Tersedia opsi proteksi kerusakan, pilihan kurir Instant, Same Day, dan Reguler, serta ruang Tanya Admin per produk.</p>
+        </div>
+        <a href="{{ route('katalog.produk') }}" class="btn btn-primary">Mulai Belanja</a>
+    </section>
+
+    {{-- D. PRODUK TERBARU --}}
+    @if($terbaru->isNotEmpty())
+        <section class="mb-5">
+            <div class="section-head">
+                <div>
+                    <h2 class="catalog-title">Produk Terbaru</h2>
+                    <p class="section-sub">Koleksi paling baru yang masuk di katalog kami.</p>
+                </div>
+                <a href="{{ route('katalog.produk', ['sort' => 'terbaru']) }}" class="small font-weight-bold">Lihat semua</a>
+            </div>
+            <div class="row">
+                @foreach($terbaru as $row)
+                    <div class="col-6 col-md-4 col-lg-3 mb-4">
+                        @include('frontend.partials.product_card', ['row' => $row, 'wishlistIds' => $wishlistIds])
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    {{-- E. PRODUK TERLARIS --}}
+    @if($terlaris->isNotEmpty())
+        <section class="mb-5">
+            <div class="section-head">
+                <div>
+                    <h2 class="catalog-title">Produk Terlaris</h2>
+                    <p class="section-sub">Produk yang paling banyak dibeli berdasarkan transaksi pelanggan.</p>
+                </div>
+                <a href="{{ route('katalog.produk') }}" class="small font-weight-bold">Lihat semua</a>
+            </div>
+            <div class="row">
+                @foreach($terlaris as $row)
+                    <div class="col-6 col-md-4 col-lg-3 mb-4">
+                        @include('frontend.partials.product_card', ['row' => $row, 'wishlistIds' => $wishlistIds])
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+@endunless
+
+{{-- KATALOG LENGKAP / HASIL PENCARIAN --}}
+<section id="produk" class="{{ $isFiltering ? 'mt-4' : '' }}">
+    <div class="section-head">
+        <div>
+            <h2 class="catalog-title">{{ $isFiltering ? 'Hasil Pencarian Produk' : 'Semua Produk' }}</h2>
+            <p class="section-sub">Menampilkan {{ $rows->total() }} produk tersedia</p>
+        </div>
+        @if($isFiltering)
+            <a href="{{ route('katalog') }}" class="btn btn-sm btn-outline-secondary">Reset Filter</a>
+        @endif
+    </div>
+
+    <div class="row">
+        @forelse($rows as $row)
+            <div class="col-6 col-md-4 col-lg-3 mb-4">
+                @include('frontend.partials.product_card', ['row' => $row, 'wishlistIds' => $wishlistIds])
+            </div>
+        @empty
+            <div class="col-12">
+                <div class="panel text-center py-5">
+                    <p class="muted mb-3">Tidak ada produk yang cocok dengan pencarian Anda.</p>
+                    <a href="{{ route('katalog') }}" class="btn btn-primary">Lihat Semua Produk</a>
+                </div>
+            </div>
+        @endforelse
+    </div>
+
+    {{ $rows->links() }}
+</section>
 @endsection

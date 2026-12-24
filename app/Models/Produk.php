@@ -8,4 +8,5 @@ class Produk extends Model {
     public function kategori() { return $this->belongsTo(Kategori::class); }
     public function user() { return $this->belongsTo(User::class); }
     public function fotos() { return $this->hasMany(FotoProduk::class); }
+    public function reviews() { return $this->hasMany(ReviewProduk::class)->latest(); }
 }

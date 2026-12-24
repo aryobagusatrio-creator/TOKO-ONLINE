@@ -21,7 +21,8 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
-                return redirect(RouteServiceProvider::HOME);
+                $user = Auth::guard($guard)->user();
+                return redirect(in_array((string) $user->role, ['0', '1'], true) ? route('backend.beranda') : route('katalog'));
             }
         }
 
